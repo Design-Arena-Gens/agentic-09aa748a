@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InvoiceCraft</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="title-block">
+      <h1>InvoiceCraft</h1>
+      <p class="tagline">Privacy-first invoicing crafted directly in your browser.</p>
+    </div>
+    <div class="header-actions">
+      <button id="newInvoiceBtn" class="primary">New Invoice</button>
+      <button id="saveInvoiceBtn" class="primary">Save Invoice</button>
+      <button id="exportPdfBtn" class="secondary">Export PDF</button>
+      <button id="downloadInvoiceBtn" class="secondary">Download Invoice JSON</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="control-panel">
+      <div class="panel" id="companyPanel">
+        <div class="panel-header">
+          <h2>Company Profile</h2>
+          <small>Keep this information current to personalize every invoice.</small>
+        </div>
+        <form id="companyForm" class="panel-body grid two-col">
+          <label>Business Name
+            <input type="text" id="companyName" required />
+          </label>
+          <label>Contact Email
+            <input type="email" id="companyEmail" required />
+          </label>
+          <label>Phone
+            <input type="tel" id="companyPhone" />
+          </label>
+          <label>Website
+            <input type="url" id="companyWebsite" />
+          </label>
+          <label class="full">Address
+            <textarea id="companyAddress" rows="3"></textarea>
+          </label>
+          <label class="full">Payment Details
+            <textarea id="companyPaymentDetails" rows="3" placeholder="Bank info, payment terms, crypto wallet, etc."></textarea>
+          </label>
+        </form>
+      </div>
+
+      <div class="panel" id="clientsPanel">
+        <div class="panel-header">
+          <div>
+            <h2>Clients</h2>
+            <small>Manage billing profiles and reuse them across invoices.</small>
+          </div>
+          <button id="addClientBtn" class="primary small" type="button">Add Client</button>
+        </div>
+        <form id="clientForm" class="panel-body grid two-col">
+          <input type="hidden" id="clientId" />
+          <label>Client Name
+            <input type="text" id="clientName" required />
+          </label>
+          <label>Email
+            <input type="email" id="clientEmail" />
+          </label>
+          <label>Phone
+            <input type="tel" id="clientPhone" />
+          </label>
+          <label>Website
+            <input type="url" id="clientWebsite" />
+          </label>
+          <label class="full">Billing Address
+            <textarea id="clientAddress" rows="3"></textarea>
+          </label>
+          <div class="form-actions full">
+            <button type="submit" class="primary small">Save Client</button>
+            <button type="button" id="resetClientBtn" class="secondary small">Clear</button>
+          </div>
+        </form>
+        <div class="panel-body list-container">
+          <ul id="clientsList" class="item-list"></ul>
+        </div>
+      </div>
+
+      <div class="panel" id="productsPanel">
+        <div class="panel-header">
+          <div>
+            <h2>Products & Services</h2>
+            <small>Store rates for quick access when building invoices.</small>
+          </div>
+          <button id="addProductBtn" class="primary small" type="button">Add Item</button>
+        </div>
+        <form id="productForm" class="panel-body grid two-col">
+          <input type="hidden" id="productId" />
+          <label>Title
+            <input type="text" id="productTitle" required />
+          </label>
+          <label>Rate
+            <input type="number" id="productRate" min="0" step="0.01" required />
+          </label>
+          <label>Unit
+            <input type="text" id="productUnit" placeholder="hour, item, service" />
+          </label>
+          <label class="full">Description
+            <textarea id="productDescription" rows="2"></textarea>
+          </label>
+          <div class="form-actions full">
+            <button type="submit" class="primary small">Save Item</button>
+            <button type="button" id="resetProductBtn" class="secondary small">Clear</button>
+          </div>
+        </form>
+        <div class="panel-body list-container">
+          <ul id="productsList" class="item-list"></ul>
+        </div>
+      </div>
+
+      <div class="panel" id="invoiceBuilderPanel">
+        <div class="panel-header">
+          <h2>Invoice Builder</h2>
+          <small>As you type, the invoice preview updates instantly.</small>
+        </div>
+        <form id="invoiceForm" class="panel-body">
+          <div class="grid two-col">
+            <label>Invoice Title
+              <input type="text" id="invoiceTitle" placeholder="e.g., Website Redesign Project" />
+            </label>
+            <label>Invoice Number
+              <input type="text" id="invoiceNumber" />
+            </label>
+            <label>Client
+              <select id="invoiceClient"></select>
+            </label>
+            <label>Currency
+              <input type="text" id="invoiceCurrency" value="USD" maxlength="3" />
+            </label>
+            <label>Issue Date
+              <input type="date" id="invoiceIssueDate" />
+            </label>
+            <label>Due Date
+              <input type="date" id="invoiceDueDate" />
+            </label>
+            <label>Tax Rate (%)
+              <input type="number" id="invoiceTaxRate" min="0" step="0.1" value="0" />
+            </label>
+            <label>Discount (%)
+              <input type="number" id="invoiceDiscount" min="0" step="0.1" value="0" />
+            </label>
+          </div>
+          <div class="line-items">
+            <div class="line-items-header">
+              <h3>Line Items</h3>
+              <div class="line-items-actions">
+                <select id="productSelector">
+                  <option value="">Add from products…</option>
+                </select>
+                <button type="button" id="addLineItemBtn" class="secondary small">Add Empty Line</button>
+              </div>
+            </div>
+            <div id="lineItemsContainer"></div>
+          </div>
+          <label class="full">Notes
+            <textarea id="invoiceNotes" rows="3" placeholder="Thanks for your business."></textarea>
+          </label>
+        </form>
+      </div>
+
+      <div class="panel" id="templateSettingsPanel">
+        <div class="panel-header">
+          <h2>Template & Branding</h2>
+          <small>Customize the look and feel of invoice previews and exports.</small>
+        </div>
+        <div class="panel-body grid two-col">
+          <label>Primary Color
+            <input type="color" id="primaryColor" value="#0d6efd" />
+          </label>
+          <label>Accent Color
+            <input type="color" id="accentColor" value="#6610f2" />
+          </label>
+          <label>Background
+            <input type="color" id="backgroundColor" value="#f5f7fb" />
+          </label>
+          <label>Font Family
+            <select id="fontFamily">
+              <option value="Inter, sans-serif">Inter</option>
+              <option value="'Playfair Display', serif">Playfair Display</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Arial, sans-serif">Arial</option>
+            </select>
+          </label>
+          <label>Accent Style
+            <select id="accentStyle">
+              <option value="solid">Solid Bar</option>
+              <option value="gradient">Gradient</option>
+              <option value="minimal">Minimal</option>
+            </select>
+          </label>
+          <label>Preview Density
+            <select id="layoutDensity">
+              <option value="cozy">Cozy</option>
+              <option value="compact">Compact</option>
+              <option value="spacious">Spacious</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel" id="dataPanel">
+        <div class="panel-header">
+          <h2>Secure Data Controls</h2>
+          <small>All records live in your browser. Export or reset as needed.</small>
+        </div>
+        <div class="panel-body data-actions">
+          <button id="exportDataBtn" class="secondary">Download All Data</button>
+          <label class="import-label">
+            Import Data
+            <input type="file" id="importDataInput" accept="application/json" />
+          </label>
+          <button id="clearDataBtn" class="danger">Reset Everything</button>
+        </div>
+      </div>
+
+      <div class="panel" id="historyPanel">
+        <div class="panel-header">
+          <h2>Invoice History</h2>
+          <small>Load previous invoices, duplicate them, or remove old drafts.</small>
+        </div>
+        <div class="panel-body list-container">
+          <ul id="invoiceHistoryList" class="item-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-panel">
+      <div class="privacy-banner">
+        <strong>Local-first, private, instant.</strong>
+        No data ever leaves your browser.
+      </div>
+      <article id="invoicePreview" class="invoice-preview">
+        <header class="preview-header">
+          <div class="preview-meta">
+            <h1 id="previewTitle">Invoice</h1>
+            <div id="previewCompany"></div>
+          </div>
+          <div class="preview-details" id="previewDetails"></div>
+        </header>
+        <section class="preview-client" id="previewClient"></section>
+        <section class="preview-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="previewLineItems"></tbody>
+          </table>
+        </section>
+        <section class="preview-summary">
+          <div class="summary-notes">
+            <h3>Notes</h3>
+            <p id="previewNotes"></p>
+            <div class="payment-details">
+              <h3>Payment Details</h3>
+              <p id="previewPaymentDetails"></p>
+            </div>
+          </div>
+          <div class="summary-totals">
+            <div class="totals-row">
+              <span>Subtotal</span>
+              <strong id="previewSubtotal"></strong>
+            </div>
+            <div class="totals-row">
+              <span>Discount</span>
+              <strong id="previewDiscount"></strong>
+            </div>
+            <div class="totals-row">
+              <span>Tax</span>
+              <strong id="previewTax"></strong>
+            </div>
+            <div class="totals-row grand-total">
+              <span>Total Due</span>
+              <strong id="previewTotal"></strong>
+            </div>
+          </div>
+        </section>
+      </article>
+      <div class="history-meta">
+        <h3>Recently Saved Invoices</h3>
+        <div id="recentInvoices" class="recent-invoices"></div>
+      </div>
+    </section>
+  </main>
+
+  <template id="lineItemTemplate">
+    <div class="line-item">
+      <div class="flex-grow">
+        <label>Description
+          <input type="text" class="line-description" />
+        </label>
+        <label>Details
+          <input type="text" class="line-details" placeholder="Optional extra context" />
+        </label>
+      </div>
+      <div class="line-qty">
+        <label>Qty
+          <input type="number" class="line-qty-input" min="0" step="0.01" value="1" />
+        </label>
+      </div>
+      <div class="line-rate">
+        <label>Rate
+          <input type="number" class="line-rate-input" min="0" step="0.01" value="0" />
+        </label>
+      </div>
+      <div class="line-actions">
+        <button type="button" class="icon-btn duplicate" title="Duplicate line">⧉</button>
+        <button type="button" class="icon-btn remove" title="Remove line">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <script src="script.js"></script>
+</body>
+</html>
